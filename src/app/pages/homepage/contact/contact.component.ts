@@ -1,14 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule, NgForm, ReactiveFormsModule, FormControl, FormGroupDirective, Validators, FormGroup } from '@angular/forms';
-import {MatInputModule} from '@angular/material/input';
-import {MatFormFieldModule} from '@angular/material/form-field';
-import {ErrorStateMatcher} from '@angular/material/core';
-import {MatIconModule} from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { MatIconModule } from '@angular/material/icon';
 import { NgClass } from '@angular/common';
-import {MatCheckboxModule} from '@angular/material/checkbox';
-import {ThemePalette} from '@angular/material/core';
-import {MatSnackBar, MatSnackBarModule} from '@angular/material/snack-bar';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { ThemePalette } from '@angular/material/core';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslationService } from '../../../translation.service';
 import { TranslateModule } from '@ngx-translate/core';
 
@@ -29,7 +29,7 @@ export class MyErrorStateMatcher implements ErrorStateMatcher {
 })
 
 export class ContactComponent {
-  constructor(private snackBar: MatSnackBar) {}
+  constructor(private snackBar: MatSnackBar) { }
 
   matcher = new MyErrorStateMatcher();
 
@@ -42,43 +42,51 @@ export class ContactComponent {
     legal: false
   };
 
-  mailTest = false;
-
-  post = {
-    endPoint: 'https://kutupcevik.de/sendMail.php',
-    body: (payload: any) => JSON.stringify(payload),
-    options: {
-      headers: {
-        'Content-Type': 'text/plain',
-        responseType: 'text',
-      },
-    },
-  };
-
   translate = inject(TranslationService);
 
-  onSubmit(ngForm: NgForm) {
-    if (ngForm.submitted && ngForm.form.valid && !this.mailTest) {
-      this.http.post(this.post.endPoint, this.post.body(this.contactData))
-        .subscribe({
-          next: (response) => {
+  isSending = false;
 
-            ngForm.resetForm();
-          },
-          error: (error) => {
-            console.error(error);
-          },
-          complete: () => console.info('send post complete'),
-        });
-    } else if (ngForm.submitted && ngForm.form.valid && this.mailTest) {
-      console.log(this.contactData);
-      ngForm.resetForm();
+  onSubmit(ngForm: NgForm): void {
+    if (ngForm.invalid || this.isSending) {
+      return;
     }
+
+    this.isSending = true;
+
+    this.http.post<{ success: boolean }>(
+      '/api/contact',
+      this.contactData
+    ).subscribe({
+      next: (response) => {
+        this.isSending = false;
+
+        if (response.success === true) {
+          ngForm.resetForm({
+            name: '',
+            email: '',
+            message: '',
+            legal: false
+          });
+
+          this.snackBar.open('Message sent successfully.', 'Close', {
+            duration: 5000
+          });
+        } else {
+          this.showError();
+        }
+      },
+      error: () => {
+        this.isSending = false;
+        this.showError();
+      }
+    });
   }
 
-  openSnackBar() {
-    this.snackBar.open('Message sent.', 'close', {
-      duration: 5000, // Zeit in Millisekunden, bis der SnackBar automatisch geschlossen wird
-    });
+  private showError(): void {
+    this.snackBar.open(
+      'Message could not be sent. Please try again later.',
+      'Close',
+      { duration: 7000 }
+    );
   }
 }

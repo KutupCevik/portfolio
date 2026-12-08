@@ -59,11 +59,16 @@
                     }
                 </mat-form-field>
 
-                <mat-checkbox class="checkbox" [(ngModel)]="contactData.legal" name="checkbox" required>{{'contact.10' | translate }} <a
-                        href="imprint">{{'contact.11' | translate }}</a> {{'contact.12' | translate }}</mat-checkbox>
+                <mat-checkbox class="checkbox" [(ngModel)]="contactData.legal" name="checkbox" required>{{'contact.10' |
+                    translate }} <a href="imprint">{{'contact.11' | translate }}</a> {{'contact.12' | translate
+                    }}</mat-checkbox>
 
-                <button (click)="openSnackBar()" mat-raised-button color="primary" type="submit" class="submit"
-                    [disabled]="!contactData.name || !contactData.email || !contactData.message || !contactData.legal">{{'contact.button' | translate }}</button>
+                <button mat-raised-button color="primary" type="submit" class="submit"
+                    [disabled]="contactForm.invalid || isSending">
+
+                    {{ 'contact.button' | translate }}
+
+                </button>
             </form>
         </div>
     </main>
