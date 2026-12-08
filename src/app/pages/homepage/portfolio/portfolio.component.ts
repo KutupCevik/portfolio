@@ -22,7 +22,7 @@ export class PortfolioComponent {
       img: './../../../../assets/img/projects/join.png',
       descriptionEN: 'Task manager inspired by the Kanban System. Create and organize tasks using drag and drop functions, assign users and categories.',
       descriptionDE: 'Aufgabenmanager inspiriert vom Kanban-System. Erstelle und organisiere Aufgaben mit Drag-and-Drop-Funktionen, weise Benutzer und Kategorien zu.',
-      liveTest: 'https://join.kutupcevik.com/',
+      liveTest: 'https://join.kutupcevik.de/',
       gitHub: 'https://github.com/KutupCevik/join'
     },
     {
@@ -31,7 +31,7 @@ export class PortfolioComponent {
       img: './../../../../assets/img/projects/odyssey.png',
       descriptionEN: 'A simple jump-and-run game based on an object-oriented approach. Talon collects coins and arrows to fight against the dragon.',
       descriptionDE: 'Ein einfaches Jump-and-Run-Spiel, das auf einem objektorientierten Ansatz basiert. Talon sammelt Münzen und Pfeile, um gegen den Drachen zu kämpfen.',
-      liveTest: 'https://odyssey.kutupcevik.com/',
+      liveTest: 'https://odyssey.kutupcevik.de/',
       gitHub: 'https://github.com/KutupCevik/odyssey_lost_world'
     },
   ]
