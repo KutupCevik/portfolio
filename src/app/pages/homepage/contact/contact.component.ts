@@ -45,7 +45,7 @@ export class ContactComponent {
   mailTest = false;
 
   post = {
-    endPoint: 'https://kutupcevik.com/sendMail.php',
+    endPoint: 'https://kutupcevik.de/sendMail.php',
     body: (payload: any) => JSON.stringify(payload),
     options: {
       headers: {

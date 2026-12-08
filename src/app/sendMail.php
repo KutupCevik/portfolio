@@ -18,7 +18,7 @@ switch ($_SERVER['REQUEST_METHOD']) {
             $name = $params->name;
             $message = $params->message;
     
-            $recipient = 'mail@kutupcevik.com';  
+            $recipient = 'mail@kutupcevik.de';  
             $subject = "Contact From <$email>";
             $message = "From:" . $name . "<br>" . $message ;
     
@@ -27,7 +27,7 @@ switch ($_SERVER['REQUEST_METHOD']) {
             $headers[] = 'Content-type: text/html; charset=utf-8';
 
             // Additional headers
-            $headers[] = "From: noreply@kutupcevik.com";
+            $headers[] = "From: noreply@kutupcevik.de";
 
             mail($recipient, $subject, $message, implode("\r\n", $headers));
             break;
