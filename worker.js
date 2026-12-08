@@ -17,7 +17,8 @@ export default {
     }
 
     try {
-      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const ip =
+        request.headers.get("CF-Connecting-IP") || "unknown";
 
       const { success } = await env.CONTACT_LIMITER.limit({
         key: ip
@@ -37,7 +38,13 @@ export default {
         });
       }
 
-      const { name, email, message, legal } = JSON.parse(rawBody);
+      const {
+        name,
+        email,
+        message,
+        legal,
+        turnstileToken
+      } = JSON.parse(rawBody);
 
       if (
         typeof name !== "string" ||
@@ -49,10 +56,58 @@ export default {
         email.length > 254 ||
         message.length > 5000 ||
         !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) ||
-        legal !== true
+        legal !== true ||
+        typeof turnstileToken !== "string" ||
+        !turnstileToken ||
+        turnstileToken.length > 2048
       ) {
         return new Response("Invalid form data", {
           status: 400
+        });
+      }
+
+      if (!env.TURNSTILE_SECRET_KEY) {
+        return new Response("Service unavailable", {
+          status: 503
+        });
+      }
+
+      const formData = new URLSearchParams({
+        secret: env.TURNSTILE_SECRET_KEY,
+        response: turnstileToken
+      });
+
+      if (ip !== "unknown") {
+        formData.set("remoteip", ip);
+      }
+
+      const verification = await fetch(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        {
+          method: "POST",
+          body: formData,
+          signal: AbortSignal.timeout(10000)
+        }
+      );
+
+      if (!verification.ok) {
+        return new Response("Service unavailable", {
+          status: 503
+        });
+      }
+
+      const result = await verification.json();
+
+      if (
+        !result.success ||
+        result.action !== "contact" ||
+        ![
+          "kutupcevik.de",
+          "www.kutupcevik.de"
+        ].includes(result.hostname)
+      ) {
+        return new Response("Security verification failed", {
+          status: 403
         });
       }
 
@@ -68,6 +123,7 @@ export default {
 
     } catch (error) {
       console.error("Contact form processing failed");
+
       return Response.json(
         { success: false },
         { status: 500 }

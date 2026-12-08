@@ -63,8 +63,10 @@
                     translate }} <a href="imprint">{{'contact.11' | translate }}</a> {{'contact.12' | translate
                     }}</mat-checkbox>
 
+                <div #turnstileContainer></div>
+
                 <button mat-raised-button color="primary" type="submit" class="submit"
-                    [disabled]="contactForm.invalid || isSending">
+                    [disabled]="contactForm.invalid || isSending || !turnstileToken">
 
                     {{ 'contact.button' | translate }}
 

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, inject, AfterViewInit, OnDestroy, ViewChild, ElementRef, NgZone } from '@angular/core';
 import { FormsModule, NgForm, ReactiveFormsModule, FormControl, FormGroupDirective, Validators, FormGroup } from '@angular/forms';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -28,7 +28,7 @@ export class MyErrorStateMatcher implements ErrorStateMatcher {
   styleUrl: './contact.component.scss'
 })
 
-export class ContactComponent {
+export class ContactComponent implements AfterViewInit, OnDestroy {
   constructor(private snackBar: MatSnackBar) { }
 
   matcher = new MyErrorStateMatcher();
@@ -47,40 +47,51 @@ export class ContactComponent {
   isSending = false;
 
   onSubmit(ngForm: NgForm): void {
-    if (ngForm.invalid || this.isSending) {
-      return;
+  if (
+    ngForm.invalid ||
+    this.isSending ||
+    !this.turnstileToken
+  ) {
+    return;
+  }
+
+  this.isSending = true;
+
+  this.http.post<{ success: boolean }>(
+    '/api/contact',
+    {
+      ...this.contactData,
+      turnstileToken: this.turnstileToken
     }
+  ).subscribe({
+    next: (response) => {
+      this.isSending = false;
+      this.resetTurnstile();
 
-    this.isSending = true;
+      if (response.success === true) {
+        ngForm.resetForm({
+          name: '',
+          email: '',
+          message: '',
+          checkbox: false
+        });
 
-    this.http.post<{ success: boolean }>(
-      '/api/contact',
-      this.contactData
-    ).subscribe({
-      next: (response) => {
-        this.isSending = false;
-
-        if (response.success === true) {
-          ngForm.resetForm({
-            name: '',
-            email: '',
-            message: '',
-            legal: false
-          });
-
-          this.snackBar.open('Message sent successfully.', 'Close', {
-            duration: 5000
-          });
-        } else {
-          this.showError();
-        }
-      },
-      error: () => {
-        this.isSending = false;
+        this.snackBar.open(
+          'Message sent successfully.',
+          'Close',
+          { duration: 5000 }
+        );
+      } else {
         this.showError();
       }
-    });
-  }
+    },
+    error: () => {
+      this.isSending = false;
+      this.resetTurnstile();
+      this.showError();
+    }
+  });
+}
 
   private showError(): void {
     this.snackBar.open(
@@ -88,5 +99,77 @@ export class ContactComponent {
       'Close',
       { duration: 7000 }
     );
+  }
+
+  @ViewChild('turnstileContainer')
+  turnstileContainer!: ElementRef<HTMLDivElement>;
+
+  private zone = inject(NgZone);
+  private widgetId?: string;
+  private renderTimer?: ReturnType<typeof setTimeout>;
+  private destroyed = false;
+
+  turnstileToken = '';
+
+  ngAfterViewInit(): void {
+    this.renderTurnstile();
+  }
+
+  private renderTurnstile(): void {
+    if (this.destroyed) return;
+
+    const turnstile = (window as any).turnstile;
+
+    if (!turnstile) {
+      this.renderTimer = setTimeout(
+        () => this.renderTurnstile(), 250
+      );
+      return;
+    }
+
+    this.widgetId = turnstile.render(
+      this.turnstileContainer.nativeElement,
+      {
+        sitekey: '0x4AAAAAAGmejbmJOa91F_pQ',
+        theme: 'auto',
+        size: 'flexible',
+        action: 'contact',
+
+        callback: (token: string) => {
+          this.zone.run(() => {
+            this.turnstileToken = token;
+          });
+        },
+
+        'expired-callback': () => {
+          this.zone.run(() => {
+            this.turnstileToken = '';
+          });
+        },
+
+        'error-callback': () => {
+          this.zone.run(() => {
+            this.turnstileToken = '';
+          });
+        }
+      }
+    );
+  }
+
+  private resetTurnstile(): void {
+    this.turnstileToken = '';
+
+    if (this.widgetId !== undefined) {
+      (window as any).turnstile?.reset(this.widgetId);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    clearTimeout(this.renderTimer);
+
+    if (this.widgetId !== undefined) {
+      (window as any).turnstile?.remove(this.widgetId);
+    }
   }
 }
